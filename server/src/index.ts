@@ -7,8 +7,7 @@ import { requestLogger } from "./middlewares/logger.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import { createRouter } from "./routes/index.js";
 import path from "node:path";
-
-
+import qrRoute from "./routes/qr.routes.js";
 const app = express();
 const server = http.createServer(app);
 const port = Number(process.env.PORT) || 3000;
