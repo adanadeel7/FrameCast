@@ -47,8 +47,14 @@ socket.on("peers", ({ viewerCount }) => {
   viewerCountEl.textContent = `Phones Connected: ${viewerCount}`;
 });
 
-socket.on("command", (cmd) => {
+socket.on("command", async (cmd) => {
   appendLog(`CMD -> ${JSON.stringify(cmd)}`);
+  try {
+    const result = await executePremiereCommand(cmd);
+    appendLog(`PPRO -> ${result}`);
+  } catch (err) {
+    appendLog(`PPRO ERR -> ${err.message}`);
+  }
 });
 
 reconnectBtn.addEventListener("click", () => {
