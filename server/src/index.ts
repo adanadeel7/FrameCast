@@ -6,17 +6,19 @@ import { setupStreamSocket } from "./sockets/stream.js";
 import { requestLogger } from "./middlewares/logger.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import { createRouter } from "./routes/index.js";
+import path from "node:path";
+
 
 const app = express();
 const server = http.createServer(app);
 const port = Number(process.env.PORT) || 3000;
 
-// Real-time lanes
 setupControlSocket(server);
 const { broadcastChunk } = setupStreamSocket(server);
 
-// HTTP middlewares & routes
 app.use(requestLogger);
+const webClientDir = path.resolve(import.meta.dirname, "../../web-client");
+app.use(express.static(webClientDir));
 app.use(createRouter({ port, broadcastChunk }));
 app.use(errorHandler);
 
