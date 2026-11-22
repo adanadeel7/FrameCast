@@ -97,6 +97,37 @@
       backdrop-filter: blur(6px);
     }
 
+    .audio-btn {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      background: rgba(13, 13, 15, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(6px);
+    }
+
+    .toast {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(13, 13, 15, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.78rem;
+      color: #f4f4f6;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .toast.show { opacity: 1; }
+
     .stage:fullscreen,
     .stage.pseudo-fullscreen {
       position: fixed;
@@ -208,7 +239,9 @@
   <div class="stage" id="stage">
     <canvas id="video-canvas"></canvas>
     <div id="safe-zone" class="safe-zone hidden"></div>
+    <button type="button" id="btn-audio" class="audio-btn" aria-label="Toggle audio">Unmute</button>
     <button type="button" id="btn-fullscreen" class="fs-btn" aria-label="Toggle fullscreen">Fullscreen</button>
+    <div id="toast" class="toast" aria-live="polite"></div>
   </div>
 
   <div class="controls-wrap">
