@@ -1,29 +1,24 @@
 import http from "node:http";
 import express from "express";
-import type { Request, Response } from "express";
 import getLanIp from "./utils/network.js";
 import { setupControlSocket } from "./sockets/control.js";
+import { setupStreamSocket } from "./sockets/stream.js";
+import { requestLogger } from "./middlewares/logger.middleware.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
+import { createRouter } from "./routes/index.js";
 
 const app = express();
 const server = http.createServer(app);
 const port = Number(process.env.PORT) || 3000;
 
+// Real-time lanes
 setupControlSocket(server);
+const { broadcastChunk } = setupStreamSocket(server);
 
-app.get("/health", (_req: Request, res: Response) => {
-  try {
-    const lanIp = getLanIp();
-    return res.json({
-      status: "ok",
-      lanIp,
-      url: `http://${lanIp}:${port}`,
-    });
-  } catch {
-    return res.status(500).json({
-      status: "error",
-    });
-  }
-});
+// HTTP middlewares & routes
+app.use(requestLogger);
+app.use(createRouter({ port, broadcastChunk }));
+app.use(errorHandler);
 
 server.listen(port, "0.0.0.0", () => {
   const lanIp = getLanIp();
