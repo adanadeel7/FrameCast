@@ -1,0 +1,62 @@
+import { spawn } from "node:child_process";
+
+/**
+ * Spawns an auto-reconnecting FFmpeg SRT listener that bridges
+ * Premiere Pro's built-in "Adobe SRT" output (127.0.0.1:9000)
+ * straight into our local `/ingest` endpoint.
+ */
+export function startSrtBridge(port: number, srtPort = 9000) {
+  let stopped = false;
+
+  const launch = () => {
+    if (stopped) return;
+
+    const args = [
+      "-hide_banner",
+      "-loglevel", "warning",
+      "-fflags", "nobuffer",
+      "-flags", "low_delay",
+      "-i", `srt://127.0.0.1:${srtPort}?mode=listener`,
+      "-f", "mpegts",
+      "-codec:v", "mpeg1video",
+      "-pix_fmt", "yuv420p",
+      "-vf", "scale=w=960:h=960:force_original_aspect_ratio=decrease,scale=trunc(iw/16)*16:trunc(ih/16)*16",
+      "-r", "30",
+      "-q:v", "4",
+      "-bf", "0",
+      "-g", "30",
+      "-threads", "4",
+      "-codec:a", "mp2",
+      "-ar", "44100",
+      "-ac", "2",
+      "-b:a", "128k",
+      "-muxdelay", "0",
+      `http://127.0.0.1:${port}/ingest`,
+    ];
+
+    const child = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
+
+    child.stderr.on("data", (data: Buffer) => {
+      const msg = data.toString().trim();
+      if (msg) console.log(`[srt-bridge] ${msg}`);
+    });
+
+    child.on("error", (err) => {
+      console.error(`[srt-bridge] Failed to start ffmpeg: ${err.message}`);
+    });
+
+    child.on("close", () => {
+      if (!stopped) {
+        // Re-listen automatically whenever Premiere stops or restarts playback
+        setTimeout(launch, 1500);
+      }
+    });
+  };
+
+  console.log(`[srt-bridge] Listening for Premiere Adobe SRT on 127.0.0.1:${srtPort}`);
+  launch();
+
+  return () => {
+    stopped = true;
+  };
+}

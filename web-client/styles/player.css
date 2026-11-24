@@ -1,0 +1,315 @@
+:root {
+  color-scheme: dark;
+  --vid-w: 16;
+  --vid-h: 9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #0d0d0f;
+  color: #f4f4f6;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  padding:
+    max(12px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+header {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+}
+
+#uxp-status {
+  font-size: clamp(0.72rem, 2vw, 0.82rem);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #1c1c22;
+  border: 1px solid #2c2c35;
+  color: #a1a1aa;
+  white-space: nowrap;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  aspect-ratio: 16 / 9;
+  max-height: 62dvh;
+  background: #000;
+  border: 1px solid #27272f;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#video-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  forced-color-adjust: none;
+}
+
+.safe-zone {
+  position: absolute;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  border: 2px dashed rgba(255, 215, 0, 0.9);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.safe-zone.hidden {
+  display: none;
+}
+
+.audio-btn,
+.fill-btn,
+.fs-btn {
+  position: absolute;
+  top: 10px;
+  z-index: 10;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  background: rgba(13, 13, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(6px);
+}
+
+.audio-btn { left: 10px; }
+.fill-btn  { right: 96px; }
+.fs-btn    { right: 10px; }
+
+.timecode-hud {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 10;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(13, 13, 15, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: #e4e4e7;
+  pointer-events: none;
+}
+
+.toast {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(13, 13, 15, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.78rem;
+  color: #f4f4f6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+.controls-wrap {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toolbar {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.toolbar-ratios,
+.toolbar-playback {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+button {
+  background: #1c1c22;
+  color: #f4f4f6;
+  border: 1px solid #30303b;
+  border-radius: 10px;
+  padding: 12px 10px;
+  min-height: 44px;
+  font-size: clamp(0.8rem, 2.4vw, 0.92rem);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+button.active {
+  background: #3b82f6;
+  border-color: #60a5fa;
+  color: #fff;
+}
+
+#btn-play-pause {
+  background: #2563eb;
+  border-color: #3b82f6;
+}
+
+#btn-marker {
+  background: #14532d;
+  border-color: #22c55e;
+}
+
+/* Portrait phone */
+@media (max-width: 540px) {
+  .toolbar-playback {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #btn-marker {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Landscape phone */
+@media (orientation: landscape) and (max-height: 540px) {
+  body {
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .stage {
+    max-height: calc(100dvh - 118px);
+    width: auto;
+    max-width: 100%;
+  }
+  .controls-wrap {
+    flex-direction: row;
+    align-items: center;
+  }
+  .toolbar-ratios { flex: 1; }
+  .toolbar-playback { flex: 1.4; }
+  button {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 0.78rem;
+  }
+}
+
+/* Fullscreen & Zoom Modes (placed last so media queries never override them) */
+body.is-fullscreen {
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+
+body.is-fullscreen header,
+body.is-fullscreen .controls-wrap {
+  display: none !important;
+}
+
+.stage:fullscreen,
+.stage:-webkit-full-screen,
+.stage.pseudo-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border: none !important;
+  border-radius: 0 !important;
+  z-index: 9999 !important;
+  background: #000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.stage:fullscreen #video-canvas,
+.stage:-webkit-full-screen #video-canvas,
+.stage.pseudo-fullscreen #video-canvas {
+  width: min(100vw, calc(100dvh * var(--vid-w) / var(--vid-h))) !important;
+  height: min(100dvh, calc(100vw * var(--vid-h) / var(--vid-w))) !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+}
+
+/* Shorts 9:16 zoom */
+.stage.mode-shorts #video-canvas {
+  flex: none !important;
+  height: 100% !important;
+  width: auto !important;
+  aspect-ratio: var(--vid-w) / var(--vid-h);
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.stage:fullscreen.mode-shorts #video-canvas,
+.stage:-webkit-full-screen.mode-shorts #video-canvas,
+.stage.pseudo-fullscreen.mode-shorts #video-canvas {
+  flex: none !important;
+  height: 100dvh !important;
+  width: calc(100dvh * var(--vid-w) / var(--vid-h)) !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+/* Edge-to-edge Fill cover */
+.stage.mode-fill #video-canvas {
+  flex: none !important;
+  width: max(100%, calc(100% * var(--vid-w) / var(--vid-h))) !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.stage:fullscreen.mode-fill #video-canvas,
+.stage:-webkit-full-screen.mode-fill #video-canvas,
+.stage.pseudo-fullscreen.mode-fill #video-canvas {
+  flex: none !important;
+  width: max(100vw, calc(100dvh * var(--vid-w) / var(--vid-h))) !important;
+  height: max(100dvh, calc(100vw * var(--vid-h) / var(--vid-w))) !important;
+  max-width: none !important;
+  max-height: none !important;
+}

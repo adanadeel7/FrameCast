@@ -6,6 +6,43 @@ function getPremiere() {
   }
 }
 
+function formatTimecode(seconds, fps = 30) {
+  const safeSec = Math.max(0, Number(seconds) || 0);
+  const totalFrames = Math.floor(safeSec * fps);
+  const frames = totalFrames % fps;
+  const totalSeconds = Math.floor(totalFrames / fps);
+  const secs = totalSeconds % 60;
+  const mins = Math.floor(totalSeconds / 60) % 60;
+  const hrs = Math.floor(totalSeconds / 3600);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(hrs)}:${pad(mins)}:${pad(secs)}:${pad(frames)}`;
+}
+
+async function getTimelineStatus() {
+  const ppro = getPremiere();
+  if (!ppro) return null;
+
+  try {
+    const project = await ppro.Project.getActiveProject();
+    if (!project) {
+      return { playing: false, sequenceName: null, timecode: "00:00:00:00" };
+    }
+    const sequence = await project.getActiveSequence();
+    if (!sequence) {
+      return { playing: false, sequenceName: null, timecode: "00:00:00:00" };
+    }
+
+    const pos = await sequence.getPlayerPosition();
+    return {
+      playing: false,
+      sequenceName: sequence.name || "Active Sequence",
+      timecode: formatTimecode(pos?.seconds ?? 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function executePremiereCommand(cmd) {
   const ppro = getPremiere();
   if (!ppro) {
@@ -20,13 +57,20 @@ async function executePremiereCommand(cmd) {
 
   switch (cmd.action) {
     case "PLAY_PAUSE": {
-      // TODO 1: Trigger Premiere playback toggle (or log if unsupported in your build)
-      return "Toggled playback";
+      if (typeof sequence.play === "function") {
+        await sequence.play();
+        return "Toggled playback";
+      }
+      if (ppro.Application && typeof ppro.Application.executeAction === "function") {
+        await ppro.Application.executeAction("cmd.transport.play.toggle");
+        return "Toggled playback";
+      }
+      return "PLAY_PAUSE not exposed in this Premiere UXP build (press Spacebar in Premiere)";
     }
 
     case "STEP_FRAME": {
       const pos = await sequence.getPlayerPosition();
-      const frameSize = await sequence.getTimebase(); 
+      const frameSize = await sequence.getTimebase();
       const delta =
         cmd.direction === "forward" ? Number(frameSize) : -Number(frameSize);
       const nextTicks = Math.max(0, Number(pos.ticks) + delta);

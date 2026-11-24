@@ -61,3 +61,12 @@ reconnectBtn.addEventListener("click", () => {
   socket.connect();
   loadQrCode();
 });
+
+// Broadcast live active sequence name & timecode to connected phones
+setInterval(async () => {
+  if (!socket.connected) return;
+  const state = await getTimelineStatus();
+  if (state) {
+    socket.emit("status", state);
+  }
+}, 500);
