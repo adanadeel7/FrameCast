@@ -4,7 +4,10 @@ import { isLoopbackAddress } from "../middlewares/loopback.middleware.js";
 
 const MAX_BUFFERED_BYTES = 2 * 1024 * 1024; // 2 MB backpressure limit per viewer
 
-export function setupStreamSocket(httpServer: HttpServer, sessionToken: string) {
+export function setupStreamSocket(
+  httpServer: HttpServer,
+  verifyToken: (token: string | null | undefined) => Promise<boolean>,
+) {
   const wss = new WebSocketServer({ noServer: true });
 
   // Only intercept "/stream" upgrades so Socket.IO's "/socket.io" path is untouched
@@ -15,15 +18,18 @@ export function setupStreamSocket(httpServer: HttpServer, sessionToken: string) 
     const token = parsedUrl.searchParams.get("token");
     const isLocal = isLoopbackAddress(req.socket.remoteAddress);
 
-    if (!isLocal && token !== sessionToken) {
-      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
-      socket.destroy();
-      return;
-    }
+    void (async () => {
+      const authorized = isLocal || (await verifyToken(token));
+      if (!authorized) {
+        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+        socket.destroy();
+        return;
+      }
 
-    wss.handleUpgrade(req, socket, head, (ws) => {
-      wss.emit("connection", ws, req);
-    });
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit("connection", ws, req);
+      });
+    })();
   });
 
   wss.on("connection", (ws) => {

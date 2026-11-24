@@ -6,6 +6,7 @@ import type {
   ServerToClientEvents,
 } from "../types/protocol.js";
 import { isLoopbackAddress } from "../middlewares/loopback.middleware.js";
+import { togglePremierePlayback } from "../utils/premiereTransport.js";
 
 function sanitizeCommand(raw: unknown): RemoteCommand | null {
   if (!raw || typeof raw !== "object") return null;
@@ -35,34 +36,49 @@ function sanitizeCommand(raw: unknown): RemoteCommand | null {
 
 export function setupControlSocket(
   httpServer: HttpServer,
-  sessionToken: string,
-  allowedOrigins: string[],
+  verifyToken: (token: string | null | undefined) => Promise<boolean>,
+  getAllowedOrigins: () => string[],
 ) {
   const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     cors: {
       origin: (origin, callback) => {
-        // Allow requests with no Origin / "null" (Adobe UXP panel) or our own local/LAN origins
-        if (!origin || origin === "null" || allowedOrigins.includes(origin)) {
+        const allowed = getAllowedOrigins();
+        const isLanOrigin =
+          typeof origin === "string" &&
+          /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):\d+$/.test(
+            origin,
+          );
+        if (
+          !origin ||
+          origin === "null" ||
+          !origin.startsWith("http") ||
+          isLanOrigin ||
+          allowed.includes(origin)
+        ) {
           callback(null, true);
         } else {
+          console.warn(`[control] blocked CORS origin: ${origin}`);
           callback(new Error("Origin not allowed"));
         }
       },
     },
   });
 
-  // Require valid pairing token for all non-loopback clients
-  io.use((socket, next) => {
+  // Require valid pairing token (verified against bcrypt hash) for all non-loopback clients
+  io.use(async (socket, next) => {
     const isLocal = isLoopbackAddress(socket.handshake.address);
     const token =
       typeof socket.handshake.auth?.token === "string"
         ? socket.handshake.auth.token
         : null;
 
-    if (isLocal || token === sessionToken) {
+    if (isLocal || (await verifyToken(token))) {
       next();
     } else {
-      next(new Error("Unauthorized: invalid pairing token"));
+      console.warn(
+        `[control] rejected ${socket.handshake.address} (token ${token ? "mismatch" : "missing"})`,
+      );
+      next(new Error("Unauthorized: scan the latest QR code"));
     }
   });
 
@@ -95,6 +111,9 @@ export function setupControlSocket(
         return;
       }
       console.log(`[control] command from ${socket.id}:`, safeCmd);
+      if (safeCmd.action === "PLAY_PAUSE") {
+        togglePremierePlayback();
+      }
       io.to("uxp").emit("command", safeCmd);
     });
 

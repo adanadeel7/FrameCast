@@ -1,7 +1,14 @@
 const canvas = document.getElementById("video-canvas");
-const token = new URLSearchParams(location.search).get("token") || "";
+const urlToken = new URLSearchParams(location.search).get("token");
+if (urlToken) {
+  sessionStorage.setItem("framecast_token", urlToken);
+  history.replaceState(null, "", location.pathname);
+}
+const token = urlToken || sessionStorage.getItem("framecast_token") || "";
 const wsProtocol = location.protocol === "https:" ? "wss" : "ws";
 const streamUrl = `${wsProtocol}://${location.host}/stream?token=${encodeURIComponent(token)}`;
+
+let hasAudioStream = false;
 
 const player = new JSMpeg.Player(streamUrl, {
   canvas,
@@ -18,8 +25,10 @@ const player = new JSMpeg.Player(streamUrl, {
       document.documentElement.style.setProperty("--vid-h", String(canvas.height));
     }
   },
+  onAudioDecode: () => {
+    hasAudioStream = true;
+  },
 });
-// Start muted so mobile browsers allow instant video autoplay
 player.volume = 0;
 
 // --- Toast feedback helper ---
@@ -29,25 +38,29 @@ function showToast(message) {
   toastEl.textContent = message;
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1200);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
 }
 
-// --- Audio Mute / Unmute (unlocks & resumes mobile/desktop Web Audio) ---
+// --- Audio Mute / Unmute (synchronous unlock + resume for mobile Chrome/Safari) ---
 const audioBtn = document.getElementById("btn-audio");
 let isMuted = true;
-audioBtn.addEventListener("click", async () => {
+audioBtn.addEventListener("click", () => {
   isMuted = !isMuted;
   if (!isMuted && player.audioOut) {
     if (typeof player.audioOut.unlock === "function") {
       player.audioOut.unlock(() => {});
     }
     if (player.audioOut.context && player.audioOut.context.state === "suspended") {
-      await player.audioOut.context.resume();
+      player.audioOut.context.resume().catch(() => {});
     }
   }
   player.volume = isMuted ? 0 : 1;
   audioBtn.textContent = isMuted ? "Unmute" : "Mute";
-  showToast(isMuted ? "Audio muted" : "Audio unmuted");
+  if (!isMuted && !hasAudioStream) {
+    showToast("No audio in stream — check Audio Stream in Premiere SRT");
+  } else {
+    showToast(isMuted ? "Audio muted" : "Audio unmuted");
+  }
 });
 
 // --- Safe-Zone Overlays (16:9, 9:16, 1:1, Off) ---
@@ -80,9 +93,9 @@ socket.on("connect", () => {
   socket.emit("register", "viewer");
 });
 
-socket.on("connect_error", () => {
-  uxpStatus.textContent = "Unauthorized — Scan QR code";
-  showToast("Scan the latest QR code in Premiere");
+socket.on("connect_error", (err) => {
+  uxpStatus.textContent = err.message || "Unauthorized — Scan QR code";
+  showToast(err.message || "Scan the latest QR code in Premiere");
 });
 
 socket.on("peers", ({ uxpConnected, viewerCount }) => {
@@ -183,10 +196,6 @@ fsBtn.addEventListener("click", async () => {
       stage.webkitRequestFullscreen();
     } else {
       stage.classList.add("pseudo-fullscreen");
-    }
-    // Only lock landscape if the incoming Premiere sequence is horizontal
-    if (screen.orientation && screen.orientation.lock && canvas.width > canvas.height) {
-      screen.orientation.lock("landscape").catch(() => {});
     }
   } catch {
     stage.classList.add("pseudo-fullscreen");

@@ -275,12 +275,13 @@ body.is-fullscreen .controls-wrap {
   max-height: 100dvh !important;
 }
 
-/* Shorts 9:16 zoom */
+/* Shorts 9:16 zoom — scales up a pillarboxed 9:16 Short inside a 16:9 SRT frame (16/9 * 16/9 = 3.16x) */
 .stage.mode-shorts #video-canvas {
   flex: none !important;
+  transform: scale(1.78);
+  width: 100% !important;
   height: 100% !important;
-  width: auto !important;
-  aspect-ratio: var(--vid-w) / var(--vid-h);
+  object-fit: contain !important;
   max-width: none !important;
   max-height: none !important;
 }
@@ -289,8 +290,9 @@ body.is-fullscreen .controls-wrap {
 .stage:-webkit-full-screen.mode-shorts #video-canvas,
 .stage.pseudo-fullscreen.mode-shorts #video-canvas {
   flex: none !important;
-  height: 100dvh !important;
-  width: calc(100dvh * var(--vid-w) / var(--vid-h)) !important;
+  width: min(100vw, calc(100dvh * var(--vid-w) / var(--vid-h))) !important;
+  height: min(100dvh, calc(100vw * var(--vid-h) / var(--vid-w))) !important;
+  transform: scale(3.16);
   max-width: none !important;
   max-height: none !important;
 }

@@ -17,6 +17,8 @@ export function startSrtBridge(port: number, srtPort = 9000) {
       "-fflags", "nobuffer",
       "-flags", "low_delay",
       "-i", `srt://127.0.0.1:${srtPort}?mode=listener`,
+      "-map", "0:v:0",
+      "-map", "0:a:0?",
       "-f", "mpegts",
       "-codec:v", "mpeg1video",
       "-pix_fmt", "yuv420p",
