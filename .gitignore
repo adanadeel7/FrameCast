@@ -1,5 +1,6 @@
 node_modules/
 .env
+*.tsbuildinfo
 server/dist/
 landing/dist/
 desktop/dist/

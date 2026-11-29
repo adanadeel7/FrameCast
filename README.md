@@ -24,9 +24,11 @@ Premiere Pro UXP Panel <-------------------------------------------> Node.js (So
 
 ```text
 FrameCast/
-├── FrameCast.bat             # One-click Windows launcher (relay server + auto SRT bridge)
+├── FrameCast.bat             # One-click CLI launcher (relay server + auto SRT bridge)
 ├── install-plugin.ps1        # Installs FrameCastTransmit.prm into Premiere MediaCore
 ├── PROTOCOL.md               # Wire protocol spec for future native iOS/Android clients
+├── desktop/                  # v1.1 Electron Windows system-tray app + NSIS installer (bundled ffmpeg)
+├── landing/                  # Standalone React + Vite + Tailwind landing page (deploy root: landing/)
 ├── server/                   # Node.js + TypeScript + Express + Socket.IO + ws relay server
 │   └── src/
 │       ├── index.ts          # Server bootstrap & socket wiring

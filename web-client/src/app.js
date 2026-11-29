@@ -44,15 +44,25 @@ function showToast(message) {
 // --- Audio Mute / Unmute (synchronous unlock + resume for mobile Chrome/Safari) ---
 const audioBtn = document.getElementById("btn-audio");
 let isMuted = true;
+
+function unlockWebAudio() {
+  if (!player.audioOut) return;
+  if (typeof player.audioOut.unlock === "function") {
+    player.audioOut.unlock(() => {});
+  }
+  if (player.audioOut.context && player.audioOut.context.state === "suspended") {
+    player.audioOut.context.resume().catch(() => {});
+  }
+  player.audioOut.unlocked = true;
+}
+
+// Unlock WebAudio on the user's very first tap anywhere on the page
+document.addEventListener("pointerdown", unlockWebAudio, { once: true });
+
 audioBtn.addEventListener("click", () => {
   isMuted = !isMuted;
-  if (!isMuted && player.audioOut) {
-    if (typeof player.audioOut.unlock === "function") {
-      player.audioOut.unlock(() => {});
-    }
-    if (player.audioOut.context && player.audioOut.context.state === "suspended") {
-      player.audioOut.context.resume().catch(() => {});
-    }
+  if (!isMuted) {
+    unlockWebAudio();
   }
   player.volume = isMuted ? 0 : 1;
   audioBtn.textContent = isMuted ? "Unmute" : "Mute";

@@ -8,11 +8,6 @@ export interface SessionAuth {
   verify: (candidate: string | null | undefined) => Promise<boolean>;
 }
 
-/**
- * Generates a private per-session pairing token and verifies incoming
- * clients against its bcrypt hash without ever exposing the raw token
- * to logs or other modules.
- */
 export function createSessionAuth(): SessionAuth {
   const rawToken =
     process.env.FRAMECAST_TOKEN || crypto.randomBytes(16).toString("hex");

@@ -1,10 +1,5 @@
 import { spawn } from "node:child_process";
 
-/**
- * Spawns an auto-reconnecting FFmpeg SRT listener that bridges
- * Premiere Pro's built-in "Adobe SRT" output (127.0.0.1:9000)
- * straight into our local `/ingest` endpoint.
- */
 export function startSrtBridge(
   port: number,
   srtPort = 9000,
@@ -34,9 +29,11 @@ export function startSrtBridge(
       "-g", "30",
       "-threads", "4",
       "-codec:a", "mp2",
+      "-af", "aresample=async=1:first_pts=0",
       "-ar", "44100",
       "-ac", "2",
       "-b:a", "128k",
+      "-mpegts_copyts", "0",
       "-muxdelay", "0",
       `http://127.0.0.1:${port}/ingest`,
     ];
@@ -58,9 +55,7 @@ export function startSrtBridge(
 
     child.on("close", () => {
       activeChild = null;
-      if (!stopped) {
-        setTimeout(launch, 1500);
-      }
+      if (!stopped) setTimeout(launch, 1500);
     });
   };
 

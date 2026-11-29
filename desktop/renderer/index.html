@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data:; connect-src http://localhost:3000; style-src 'self';"
+  />
+  <meta name="color-scheme" content="dark" />
+  <title>FrameCast</title>
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">FRAMECAST</span>
+    <span id="status-badge" class="badge">Starting...</span>
+  </header>
+
+  <main class="content">
+    <section class="qr-card">
+      <div class="qr-frame">
+        <img id="qr-img" alt="Scan QR to open FrameCast on your phone" />
+        <span id="qr-loading" class="qr-loading">Generating QR...</span>
+      </div>
+      <div class="url-block">
+        <span class="label">LOCAL WI-FI URL</span>
+        <span id="lan-url" class="mono url-text">http://localhost:3000</span>
+      </div>
+    </section>
+
+    <section class="guide-card">
+      <div class="guide-title">PREMIERE PRO SRT SETUP</div>
+      <ol class="guide-list">
+        <li>Open <strong>Edit &rarr; Preferences &rarr; Playback</strong></li>
+        <li>Check <strong>Enable Mercury Transmit</strong></li>
+        <li>Enable <strong>Video Stream</strong> &amp; <strong>Audio Stream</strong> on <strong>Adobe SRT</strong></li>
+        <li>Settings: <code>Caller</code> &bull; <code>127.0.0.1</code> &bull; Port <code>9000</code></li>
+      </ol>
+    </section>
+
+    <button type="button" id="btn-refresh" class="btn-refresh">Refresh QR &amp; Status</button>
+  </main>
+
+  <footer class="footer">
+    <span>Closes to system tray &bull; v1.1</span>
+  </footer>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
