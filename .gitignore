@@ -1,5 +1,9 @@
 node_modules/
 .env
 server/dist/
+landing/dist/
+desktop/dist/
+desktop/release/
 transmit-plugin/sdk/
 transmit-plugin/build/
+landing
