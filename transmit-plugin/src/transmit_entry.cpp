@@ -45,7 +45,7 @@ tmResult Startup(tmStdParms* /*ioStdParms*/, tmPluginInfo* outPluginInfo) {
   outPluginInfo->outVideoDefaultEnabled = kPrTrue;
   outPluginInfo->outHideInUI = kPrFalse;
   outPluginInfo->outHasSetup = kPrFalse;
-  outPluginInfo->outPushAudioAvailable = kPrFalse;
+  outPluginInfo->outPushAudioAvailable = kPrTrue;
   outPluginInfo->outHasStreaming = kPrFalse;
 
   CopyAsciiToUtf16("FrameCast", outPluginInfo->outDisplayName, 256);
@@ -176,6 +176,35 @@ tmResult PushVideo(
   return tmResult_Success;
 }
 
+tmResult StartPushAudio(
+    const tmStdParms* /*inStdParms*/,
+    const tmInstance* /*inInstance*/,
+    PrTime /*inStartTime*/,
+    float /*inSpeed*/,
+    PrTime /*inInTime*/,
+    PrTime /*inOutTime*/,
+    prBool /*inLoop*/,
+    prBool /*inScrubbing*/,
+    csSDK_uint32* outSamplesPerFrame) {
+  if (outSamplesPerFrame) {
+    *outSamplesPerFrame = 1024;
+  }
+  return tmResult_Success;
+}
+
+tmResult PushAudio(
+    const tmStdParms* /*inStdParms*/,
+    const tmInstance* /*inInstance*/,
+    const tmPushAudio* /*inPushAudio*/) {
+  return tmResult_Success;
+}
+
+tmResult StopPushAudio(
+    const tmStdParms* /*inStdParms*/,
+    const tmInstance* /*inInstance*/) {
+  return tmResult_Success;
+}
+
 } // namespace
 
 #ifdef _WIN32
@@ -204,6 +233,9 @@ FRAMECAST_EXPORT tmResult xTransmitEntry(
   outModule->QueryVideoMode = QueryVideoMode;
   outModule->ActivateDeactivate = ActivateDeactivate;
   outModule->PushVideo = PushVideo;
+  outModule->StartPushAudio = StartPushAudio;
+  outModule->PushAudio = PushAudio;
+  outModule->StopPushAudio = StopPushAudio;
 
   return tmResult_Success;
 }

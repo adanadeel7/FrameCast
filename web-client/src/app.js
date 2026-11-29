@@ -64,7 +64,11 @@ audioBtn.addEventListener("click", () => {
   if (!isMuted) {
     unlockWebAudio();
   }
-  player.volume = isMuted ? 0 : 1;
+  const vol = isMuted ? 0 : 1;
+  player.volume = vol;
+  if (player.audioOut && player.audioOut.gain && player.audioOut.gain.gain) {
+    player.audioOut.gain.gain.value = vol;
+  }
   audioBtn.textContent = isMuted ? "Unmute" : "Mute";
   if (!isMuted && !hasAudioStream) {
     showToast("No audio in stream — check Audio Stream in Premiere SRT");

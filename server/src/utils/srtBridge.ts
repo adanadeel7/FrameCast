@@ -14,8 +14,8 @@ export function startSrtBridge(
     const args = [
       "-hide_banner",
       "-loglevel", "warning",
-      "-fflags", "nobuffer",
-      "-flags", "low_delay",
+      "-probesize", "500000",
+      "-analyzeduration", "1000000",
       "-i", `srt://127.0.0.1:${srtPort}?mode=listener`,
       "-map", "0:v:0",
       "-map", "0:a:0?",
