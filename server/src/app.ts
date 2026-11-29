@@ -9,14 +9,21 @@ interface AppDeps {
   port: number;
   sessionAuth: SessionAuth;
   broadcastChunk: (chunk: Buffer) => void;
+  webClientDir?: string;
 }
 
-export function createApp({ port, sessionAuth, broadcastChunk }: AppDeps) {
+export function createApp({
+  port,
+  sessionAuth,
+  broadcastChunk,
+  webClientDir,
+}: AppDeps) {
   const app = express();
-  const webClientDir = path.resolve(import.meta.dirname, "../../web-client");
+  const staticDir =
+    webClientDir || path.resolve(import.meta.dirname, "../../web-client");
 
   app.use(requestLogger);
-  app.use(express.static(webClientDir));
+  app.use(express.static(staticDir));
   app.use(createRouter({ port, sessionAuth, broadcastChunk }));
   app.use(errorHandler);
 

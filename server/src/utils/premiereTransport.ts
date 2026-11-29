@@ -1,10 +1,5 @@
 import { spawn } from "node:child_process";
 
-/**
- * Toggles Premiere Pro playback on Windows by focusing the Premiere Pro window
- * and sending Spacebar via WScript.Shell (works on Premiere 25.x builds where
- * UXP does not yet expose a direct play/pause DOM method).
- */
 export function togglePremierePlayback() {
   if (process.platform !== "win32") return;
 

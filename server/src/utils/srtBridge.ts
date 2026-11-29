@@ -1,12 +1,12 @@
 import { spawn } from "node:child_process";
 
-/**
- * Spawns an auto-reconnecting FFmpeg SRT listener that bridges
- * Premiere Pro's built-in "Adobe SRT" output (127.0.0.1:9000)
- * straight into our local `/ingest` endpoint.
- */
-export function startSrtBridge(port: number, srtPort = 9000) {
+export function startSrtBridge(
+  port: number,
+  srtPort = 9000,
+  ffmpegBin = process.env.FFMPEG_PATH || "ffmpeg",
+) {
   let stopped = false;
+  let activeChild: ReturnType<typeof spawn> | null = null;
 
   const launch = () => {
     if (stopped) return;
@@ -14,8 +14,8 @@ export function startSrtBridge(port: number, srtPort = 9000) {
     const args = [
       "-hide_banner",
       "-loglevel", "warning",
-      "-fflags", "nobuffer",
-      "-flags", "low_delay",
+      "-probesize", "500000",
+      "-analyzeduration", "1000000",
       "-i", `srt://127.0.0.1:${srtPort}?mode=listener`,
       "-map", "0:v:0",
       "-map", "0:a:0?",
@@ -29,14 +29,20 @@ export function startSrtBridge(port: number, srtPort = 9000) {
       "-g", "30",
       "-threads", "4",
       "-codec:a", "mp2",
+      "-af", "aresample=async=1:first_pts=0",
       "-ar", "44100",
       "-ac", "2",
       "-b:a", "128k",
+      "-mpegts_copyts", "0",
       "-muxdelay", "0",
       `http://127.0.0.1:${port}/ingest`,
     ];
 
-    const child = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(ffmpegBin, args, {
+      stdio: ["ignore", "ignore", "pipe"],
+      windowsHide: true,
+    });
+    activeChild = child;
 
     child.stderr.on("data", (data: Buffer) => {
       const msg = data.toString().trim();
@@ -44,14 +50,12 @@ export function startSrtBridge(port: number, srtPort = 9000) {
     });
 
     child.on("error", (err) => {
-      console.error(`[srt-bridge] Failed to start ffmpeg: ${err.message}`);
+      console.error(`[srt-bridge] Failed to start ffmpeg (${ffmpegBin}): ${err.message}`);
     });
 
     child.on("close", () => {
-      if (!stopped) {
-        // Re-listen automatically whenever Premiere stops or restarts playback
-        setTimeout(launch, 1500);
-      }
+      activeChild = null;
+      if (!stopped) setTimeout(launch, 1500);
     });
   };
 
@@ -60,5 +64,8 @@ export function startSrtBridge(port: number, srtPort = 9000) {
 
   return () => {
     stopped = true;
+    if (activeChild && !activeChild.killed) {
+      activeChild.kill();
+    }
   };
 }
